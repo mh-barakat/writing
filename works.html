@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>My submissions & Class writings</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f6efe0;color:#1e2b26}
+header{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.credit{font-size:14px}.wrap{max-width:900px;margin:auto;padding:14px}
+.card{background:#fffdf6;border:1px solid #ddd0b4;border-radius:16px;padding:16px;margin:12px 0}
+button,.btn{background:#0f5c4d;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button.light,.btn.light{background:#dcebe2;color:#0f5c4d}button.on{background:#c2610a}
+input,select,textarea{width:100%;padding:11px;border:1px solid #bbb;border-radius:10px;font-size:16px;margin:5px 0 10px}
+.para{font-size:19px;line-height:1.8;white-space:pre-wrap}.meta{color:#5d6b63;font-size:14px}
+.feedback{background:#f7e3cb;border-radius:12px;padding:12px;margin-top:10px;line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}h1{margin:4px 0}</style></head><body>
+<header><div class=credit>Designed by : Mohammed Barakat</div><a class='btn light' href='index.html'>Back to writing · العودة إلى الكتابة</a></header>
+<div class=wrap><h1>My submissions & Class writings</h1><div dir=rtl style='text-align:right'>إرسالاتي وكتابات زملائي</div>
+<div class=card><div class=row><div><label>Student name · الاسم</label><input id=studentName></div><div><label>Class filter · الفصل</label><input id=cls placeholder='All classes · كل الفصول'></div><div><label>Topic search · الموضوع</label><input id=topic placeholder='Search topic'></div></div>
+<div class=row><button id=mine>My submissions · إرسالاتي</button><button id=classw class=light>Class writings · كتابات زملائي</button></div><p id=msg class=meta></p></div>
+<div id=list></div></div>
+<script>const SUPA='https://xsmipckvjzatmhyrzwko.supabase.co',PUB='sb_publishable_A-ghJVy-Buf6X0GpWJlUQw_g62qNXfy';
+function rpc(n,b){return fetch(SUPA+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{let t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null})}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function firstName(n){return String(n||'').trim().split(/\s+/)[0]}
+function card(r,full){return `<div class=card><div class=meta>${esc(full?r.student_name:firstName(r.student_name))} · ${esc(r.class_name)} · ${esc(r.topic_title)} · ${new Date(r.created_at).toLocaleString()} · ${r.core_done}/${r.total_core} + ${r.bonus_done}/${r.total_bonus}</div><div class=para>${esc(r.paragraph)}</div>${r.teacher_feedback?`<div class=feedback><b>Teacher feedback · ملاحظات المعلم</b>${r.teacher_mark?' · '+esc(r.teacher_mark):''}<br>${esc(r.teacher_feedback)}</div>`:'<div class=meta>Waiting for feedback · في انتظار الملاحظات</div>'}</div>`}
+let mode='mine',rows=[];
+studentName.value=localStorage.getItem('wb_last_name')||'';
+function render(){let c=cls.value.trim(),t=topic.value.trim().toLowerCase();
+let out=rows.filter(r=>(!c||r.class_name===c)&&(!t||r.topic_title.toLowerCase().includes(t)));
+list.innerHTML=out.length?out.map(r=>card(r,mode==='mine')).join(''):'<div class=card>No writings here yet · لا توجد كتابات بعد</div>'}
+async function loadMine(){mode='mine';mine.className='';classw.className='light';let n=studentName.value.trim();if(!n){msg.textContent='Write your name · اكتب اسمك';return}
+localStorage.setItem('wb_last_name',n);let k=localStorage.getItem('wb_student_key_'+n.toLowerCase());
+if(!k){rows=[];msg.textContent='No submissions from this phone for this name. Send from the writing page first. · لا توجد إرسالات من هذا الهاتف لهذا الاسم';render();return}
+msg.textContent='Loading...';rows=await rpc('my_writing',{p_student_key:k});msg.textContent='';
+let latest=rows.map(r=>r.feedback_at).filter(Boolean).sort().pop();if(latest)localStorage.setItem('wb_seen_feedback',latest);render()}
+async function loadClass(){mode='class';classw.className='';mine.className='light';msg.textContent='Loading...';rows=await rpc('class_writing',{p_topic_id:null});msg.textContent='All classes · كل الفصول';render()}
+mine.onclick=()=>loadMine().catch(e=>msg.textContent='Error. Check internet.');
+classw.onclick=()=>loadClass().catch(e=>msg.textContent='Error. Check internet.');
+cls.oninput=render;topic.oninput=render;loadMine().catch(()=>{});
+</script></body></html>
